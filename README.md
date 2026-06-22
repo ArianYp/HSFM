@@ -14,44 +14,53 @@ HSFM improves robustness under spurious correlations by optimizing a class-balan
 pip install -r requirements.txt
 ```
 
+CLIP experiments additionally require Hugging Face model access for the unCLIP image encoder (`diffusers`, `transformers`, `accelerate`).
+
+## Project structure
+
+```
+HSFM/
+├── hsfm_core.py              # Shared HSFM training loop and utilities
+├── train_hsfm.py             # ResNet-50 (Table 1)
+├── train_hsfm_vit.py         # ViT-B/16 (Table 2)
+├── train_hsfm_convnext.py    # ConvNeXt-Base (Table 4a)
+├── train_hsfm_clip.py        # CLIP embeddings / unCLIP (Table 4b, Sec. 5.3)
+├── Waterbirds.py, CelebA.py, dominoes.py, Metashift.py
+└── scripts/                  # Example launch scripts
+```
+
+Each backbone has its own entry script, matching the layout of the research codebase. Hyperparameter defaults follow the paper appendix (Tables 11–13).
+
 ## Data and ERM checkpoints
 
-HSFM expects:
+HSFM expects a dataset-specific ERM checkpoint for each backbone:
 
-1. A dataset-specific ERM-trained ResNet-50 checkpoint (backbone + linear head).
-2. Dataset files for one of: Waterbirds, CelebA, Dominoes, or MetaShift.
+| Backbone   | Script                  | Default checkpoint                         | Paper table |
+|------------|-------------------------|--------------------------------------------|-------------|
+| ResNet-50  | `train_hsfm.py`         | `checkpoints/waterbirds_erm.pt`            | Table 1     |
+| ViT-B/16   | `train_hsfm_vit.py`     | `checkpoints/waterbirds_vit_b16.pt`        | Table 2     |
+| ConvNeXt-B | `train_hsfm_convnext.py`| `checkpoints/waterbirds_convnext_b.pt`     | Table 4a    |
+| CLIP       | `train_hsfm_clip.py`    | `checkpoints/clip_linear_classifier.pt`    | Table 4b    |
 
-Place ERM checkpoints under `checkpoints/` (or pass `--model_checkpoint`). Dataset paths can be overridden via CLI flags; see `python train_hsfm.py --help`.
-
-| Dataset    | Default data path                         | Default checkpoint              |
-|------------|-------------------------------------------|---------------------------------|
-| Waterbirds | `../DaC/waterbird_complete95_forest2water2` | `checkpoints/waterbirds_erm.pt` |
-| CelebA     | `../DaC/celeba`                           | `checkpoints/celeba_erm.pt`     |
-| Dominoes   | `Dominoes_SP90 2`                         | `checkpoints/dominoes_erm.pt`   |
-| MetaShift  | `metashifts/MetaDatasetCatDog`            | `checkpoints/metashift_erm.pt`  |
+Dataset paths can be overridden via CLI flags; see `python train_hsfm.py --help`.
 
 ## Training
 
-Run HSFM with paper defaults (Table 11 in the appendix):
-
 ```bash
-# Waterbirds
+# ResNet-50 (Waterbirds defaults from Table 11)
 bash scripts/run_waterbirds.sh
 
-# CelebA
-bash scripts/run_celeba.sh
+# ViT-B/16
+bash scripts/run_vit_waterbirds.sh
 
-# Dominoes
-bash scripts/run_dominoes.sh
+# ConvNeXt-Base (Waterbirds / CelebA only)
+bash scripts/run_convnext_waterbirds.sh
 
-# MetaShift
-bash scripts/run_metashift.sh
-```
+# CLIP vision embeddings
+bash scripts/run_clip_waterbirds.sh
 
-Or directly:
-
-```bash
-python train_hsfm.py --dataset waterbirds --model_checkpoint checkpoints/waterbirds_erm.pt
+# CelebA* subsample for CLIP (Sec. 7.2)
+python train_hsfm_clip.py --dataset celeba --celeba_star
 ```
 
 ### Main hyperparameters
@@ -66,26 +75,13 @@ python train_hsfm.py --dataset waterbirds --model_checkpoint checkpoints/waterbi
 | `--K_hard` | K_hard | Hard validation samples per class |
 | `--epochs` | epochs | Number of training epochs |
 
-Defaults are set automatically per dataset from the paper. Validation worst-group accuracy is logged each epoch; test metrics are reported once for the best validation model.
+Defaults are set automatically per dataset and backbone. Validation worst-group accuracy is logged each epoch; test metrics are reported once for the best validation model.
 
 To save optimized support embeddings for unCLIP visualization (Sec. 5.3):
 
 ```bash
 python train_hsfm.py --dataset waterbirds --save_repr_checkpoints
-```
-
-## Project structure
-
-```
-HSFM/
-├── train_hsfm.py      # Main HSFM training script
-├── Waterbirds.py      # Waterbirds dataset loader
-├── CelebA.py          # CelebA dataset loader
-├── dominoes.py        # Dominoes dataset loader
-├── Metashift.py       # MetaShift dataset loader
-├── scripts/           # Example launch scripts
-├── requirements.txt
-└── README.md
+python train_hsfm_clip.py --dataset waterbirds --save_repr_checkpoints
 ```
 
 ## Citation
