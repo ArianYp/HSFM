@@ -10,13 +10,11 @@ HSFM improves robustness under spurious correlations by optimizing a class-balan
 
 ## Requirements
 
-Python 3.9+ is recommended. Install dependencies with:
+Install dependencies with:
 
 ```bash
 pip install -r requirements.txt
 ```
-
-CLIP experiments additionally require Hugging Face model access for the unCLIP image encoder (`diffusers`, `transformers`, `accelerate`).
 
 ## Datasets
 
@@ -32,7 +30,7 @@ Follow the instructions in the [DFR repo](https://github.com/PolinaKirichenko/de
 
 Download the raw CelebA files from the [Kaggle CelebA dataset](https://www.kaggle.com/jessicali9530/celeba-dataset).
 
-After DFR preprocessing, HSFM expects the following under `data/celeba/`:
+HSFM expects the following under `data/celeba/`:
 
 - `celeba_split.csv`
 - `img_align_celeba/img_align_celeba/`
@@ -78,8 +76,6 @@ HSFM/
 └── ...
 ```
 
-The `data/` directory is git-ignored. Do not commit datasets or large `.pt` / `.npy` files.
-
 ## ERM checkpoints
 
 HSFM requires a dataset-specific **ERM-trained checkpoint** for each backbone before running feature-space meta-learning:
@@ -106,7 +102,6 @@ HSFM/
 └── scripts/                  # Example launch scripts
 ```
 
-Each backbone has its own entry script. Hyperparameter defaults follow the paper appendix (Tables 11–13).
 
 ## Training
 
@@ -157,7 +152,7 @@ python train_hsfm.py \
 | `--K_hard` | K_hard | Hard validation samples per class |
 | `--epochs` | epochs | Number of training epochs |
 
-Defaults are set automatically per dataset and backbone. Validation worst-group accuracy is logged each epoch; test metrics are reported once for the best validation model.
+Defaults are set automatically per dataset and backbone.
 
 To save optimized support embeddings for unCLIP visualization (Sec. 5.3):
 
@@ -171,12 +166,7 @@ python train_hsfm_clip.py --dataset waterbirds --save_repr_checkpoints
 If you use this code, please cite our paper:
 
 ```bibtex
-@inproceedings{parast2026hsfm,
-  title={HSFM: Hard-Set-Guided Feature-Space Meta-Learning for Robust Classification under Spurious Correlations},
-  author={Parast, Aryan Yazdan and Islam, Khawar and Won, Soyoun and Azam, Basim and Akhtar, Naveed},
-  booktitle={European Conference on Computer Vision (ECCV)},
-  year={2026}
-}
+
 ```
 
 ## License
