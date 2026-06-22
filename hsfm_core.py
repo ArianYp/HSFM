@@ -281,10 +281,10 @@ def inner_loop_adapt_head(
 
 def add_common_args(parser: argparse.ArgumentParser, spec: BackboneSpec, dataset_choices: list[str]) -> None:
     parser.add_argument("--dataset", type=str, default=dataset_choices[0], choices=dataset_choices)
-    parser.add_argument("--waterbirds_root_dir", type=str, default="../DaC/waterbird_complete95_forest2water2")
-    parser.add_argument("--celeba_root_dir", type=str, default="../DaC/celeba")
-    parser.add_argument("--dominoes_data_dir", type=str, default="Dominoes_SP90 2")
-    parser.add_argument("--metashift_data_dir", type=str, default="metashifts/MetaDatasetCatDog")
+    parser.add_argument("--waterbirds_root_dir", type=str, default="data/waterbird_complete95_forest2water2")
+    parser.add_argument("--celeba_root_dir", type=str, default="data/celeba")
+    parser.add_argument("--dominoes_data_dir", type=str, default="data/Dominoes_SP90")
+    parser.add_argument("--metashift_data_dir", type=str, default="data/MetaDatasetCatDog")
     parser.add_argument("--log_dir", type=str, default="logs")
     parser.add_argument("--model_checkpoint", type=str, default=spec.default_checkpoint, help=spec.checkpoint_help)
     parser.add_argument("--batch_size", type=int, default=spec.default_batch_size)

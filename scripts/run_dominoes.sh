@@ -10,7 +10,7 @@ mkdir -p "$TORCH_HOME" "$HF_HOME" "$XDG_CACHE_HOME"
 
 python train_hsfm.py \
   --dataset dominoes \
-  --dominoes_data_dir "${DOMINOES_ROOT:-Dominoes_SP90 2}" \
+  --dominoes_data_dir "${DOMINOES_ROOT:-data/Dominoes_SP90}" \
   --model_checkpoint "${MODEL_CHECKPOINT:-checkpoints/dominoes_erm.pt}" \
   --seed "${SEED:-60}" \
   "$@"

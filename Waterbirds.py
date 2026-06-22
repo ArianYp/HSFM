@@ -226,7 +226,7 @@ def save_hard_samples(hard_dataset, out_dir: Path, max_to_save: int | None = Non
 
 class WaterbirdDataset(Dataset):
     
-    def __init__(self, split, transform1, transform2, root_dir="../DaC/waterbird_complete95_forest2water2"):
+    def __init__(self, split, transform1, transform2, root_dir="data/waterbird_complete95_forest2water2"):
         self.split_dict = {
             'train': 0,
             'val': 1,
@@ -310,7 +310,7 @@ def get_waterbird_dataloader(split, transform1, transform2, batch_size):
       dataloader = DataLoader(dataset=dataset,batch_size=batch_size, shuffle=True, **kwargs)
     return dataloader
 
-def get_waterbird_dataset(split, transform1, transform2, root_dir="../DaC/waterbird_complete95_forest2water2"):
+def get_waterbird_dataset(split, transform1, transform2, root_dir="data/waterbird_complete95_forest2water2"):
     dataset = WaterbirdDataset(
         split=split, transform1=transform1, transform2=transform2, root_dir=root_dir
     )

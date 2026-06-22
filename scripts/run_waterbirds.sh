@@ -10,7 +10,7 @@ mkdir -p "$TORCH_HOME" "$HF_HOME" "$XDG_CACHE_HOME"
 
 python train_hsfm.py \
   --dataset waterbirds \
-  --waterbirds_root_dir "${WATERBIRDS_ROOT:-../DaC/waterbird_complete95_forest2water2}" \
+  --waterbirds_root_dir "${WATERBIRDS_ROOT:-data/waterbird_complete95_forest2water2}" \
   --model_checkpoint "${MODEL_CHECKPOINT:-checkpoints/waterbirds_erm.pt}" \
   --seed "${SEED:-60}" \
   "$@"

@@ -1,16 +1,38 @@
 __pycache__/
 *.py[cod]
-*.pt
-*.pth
-*.model
-*.log
+*.egg-info/
+.venv/
+venv/
+
+# Generated artifacts
 logs/
 cache/
+cache_*/
 outputs/
 checkpoints/
+checkpoints*/
+*.model
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+resnet_*_features.pt
+
+# Datasets (download separately; see README)
+data/
+Dominoes_SP90*/
+metashifts/
+waterbird*/
+celeba/
+
+# Slurm / cluster
+slurm-*.out
+*.slurm
+
+# OS / editor
 .DS_Store
 .idea/
 .vscode/
-*.egg-info/
 dist/
 build/

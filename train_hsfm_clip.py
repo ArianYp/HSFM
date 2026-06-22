@@ -199,9 +199,9 @@ def load_datasets(args):
 def parse_args():
     parser = argparse.ArgumentParser(description="HSFM with frozen CLIP vision embeddings.")
     parser.add_argument("--dataset", type=str, default="waterbirds", choices=["waterbirds", "celeba", "metashift"])
-    parser.add_argument("--waterbirds_root_dir", type=str, default="../DaC/waterbird_complete95_forest2water2")
-    parser.add_argument("--celeba_root_dir", type=str, default="../DaC/celeba")
-    parser.add_argument("--metashift_data_dir", type=str, default="metashifts/MetaDatasetCatDog")
+    parser.add_argument("--waterbirds_root_dir", type=str, default="data/waterbird_complete95_forest2water2")
+    parser.add_argument("--celeba_root_dir", type=str, default="data/celeba")
+    parser.add_argument("--metashift_data_dir", type=str, default="data/MetaDatasetCatDog")
     parser.add_argument(
         "--celeba_star",
         action="store_true",

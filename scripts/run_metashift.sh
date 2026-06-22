@@ -10,7 +10,7 @@ mkdir -p "$TORCH_HOME" "$HF_HOME" "$XDG_CACHE_HOME"
 
 python train_hsfm.py \
   --dataset metashift \
-  --metashift_data_dir "${METASHIFT_ROOT:-metashifts/MetaDatasetCatDog}" \
+  --metashift_data_dir "${METASHIFT_ROOT:-data/MetaDatasetCatDog}" \
   --model_checkpoint "${MODEL_CHECKPOINT:-checkpoints/metashift_erm.pt}" \
   --seed "${SEED:-60}" \
   "$@"

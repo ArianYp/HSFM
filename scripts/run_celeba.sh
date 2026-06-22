@@ -10,7 +10,7 @@ mkdir -p "$TORCH_HOME" "$HF_HOME" "$XDG_CACHE_HOME"
 
 python train_hsfm.py \
   --dataset celeba \
-  --celeba_root_dir "${CELEBA_ROOT:-../DaC/celeba}" \
+  --celeba_root_dir "${CELEBA_ROOT:-data/celeba}" \
   --model_checkpoint "${MODEL_CHECKPOINT:-checkpoints/celeba_erm.pt}" \
   --seed "${SEED:-10}" \
   "$@"
