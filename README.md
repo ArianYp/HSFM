@@ -25,20 +25,10 @@ bash scripts/run_waterbirds.sh
 
 All launch scripts under `scripts/` activate the shared environment via `scripts/common_env.sh`, which sets cache directories and loads path defaults.
 
-### Local path overrides (optional)
 
-For machine-specific dataset or checkpoint locations, copy the example file:
-
-```bash
-cp scripts/paths_local.example.sh scripts/paths_local.sh
-# edit scripts/paths_local.sh — this file is gitignored
-```
 
 ## Requirements
 
-- Python 3.9+
-- PyTorch 2.0+, torchvision, diffusers (CLIP / unCLIP backbone only)
-- See `requirements.txt` for pinned minimum versions
 
 ```bash
 pip install -r requirements.txt
@@ -82,7 +72,7 @@ HSFM/
 │   ├── celeba/
 │   ├── Dominoes_SP90/
 │   └── MetaDatasetCatDog/
-├── checkpoints/          # ERM checkpoints (not included; train separately)
+├── checkpoints/          # ERM checkpoints 
 ├── cache/                # auto-created (torch / huggingface caches)
 ├── logs/                 # auto-created training logs
 └── outputs/              # auto-created checkpoints from HSFM runs
@@ -92,20 +82,18 @@ HSFM/
 
 HSFM meta-trains on top of a **frozen ERM backbone** (or linear CLIP head). Train ERM models on each dataset first, then place weights under `checkpoints/` or set paths in `scripts/paths_local.sh`.
 
-| Backbone   | Script                   | Default checkpoint path                         | Paper table |
-|------------|--------------------------|-------------------------------------------------|-------------|
-| ResNet-50  | `train_hsfm.py`          | `checkpoints/waterbirds_erm.pt`                 | Table 1     |
-| ViT-B/16   | `train_hsfm_vit.py`      | `checkpoints/waterbirds_vit_b16_test.pt`        | Table 2     |
-| ConvNeXt-B | `train_hsfm_convnext.py` | `checkpoints/waterbirds_convnext_b.pt`          | Table 4a    |
-| CLIP       | `train_hsfm_clip.py`     | `checkpoints/clip_linear_classifier_*.pt`       | Table 4b    |
+| Backbone   | Script                   | Default checkpoint path                         |
+|------------|--------------------------|-------------------------------------------------|
+| ResNet-50  | `train_hsfm.py`          | `checkpoints/waterbirds_erm.pt`                 | 
+| ViT-B/16   | `train_hsfm_vit.py`      | `checkpoints/waterbirds_vit_b16_test.pt`        | 
+| ConvNeXt-B | `train_hsfm_convnext.py` | `checkpoints/waterbirds_convnext_b.pt`          | 
+| CLIP       | `train_hsfm_clip.py`     | `checkpoints/clip_linear_classifier_*.pt`       | 
 
 Notes:
 
-- **ViT Waterbirds**: use the ERM checkpoint selected by worst-group validation on the val set (we name this `waterbirds_vit_b16_test.pt` in our experiments).
 - **CLIP**: embeddings come from the unCLIP image encoder [`sudoparsa/stable-diffusion-2-1-unclip`](https://huggingface.co/sudoparsa/stable-diffusion-2-1-unclip) (downloaded automatically). You still need a trained linear classifier checkpoint per dataset.
 - **CelebA\*** (CLIP): balanced CelebA subsample; pass `--celeba_star` (see `scripts/run_clip_celeba_star.sh`).
 
-Checkpoint files are gitignored. Pass a custom path with `--model_checkpoint` or `--classifier_checkpoint`.
 
 ## Project structure
 
@@ -118,23 +106,9 @@ HSFM/
 ├── train_hsfm_clip.py        # CLIP / unCLIP embeddings
 ├── Waterbirds.py, CelebA.py, dominoes.py, Metashift.py
 └── scripts/
-    ├── common_env.sh         # env + cache dirs
-    ├── paths_defaults.sh     # default data/checkpoint paths
-    ├── paths_local.example.sh
-    ├── run_*.sh              # launch scripts
-    └── slurm/HSFM.example.slurm
 ```
 
 ## Training
-
-Each backbone has launch scripts under `scripts/`. Dataset coverage matches the paper:
-
-| Backbone   | Waterbirds | CelebA | Dominoes | MetaShift |
-|------------|:----------:|:------:|:--------:|:---------:|
-| ResNet-50  | ✓ | ✓ | ✓ | ✓ |
-| ViT-B/16   | ✓ | ✓ | ✓ | ✓ |
-| ConvNeXt-B | ✓ | ✓ | — | — |
-| CLIP       | ✓ | ✓* | — | — |
 
 Examples:
 
@@ -154,8 +128,6 @@ bash scripts/run_clip_waterbirds.sh --refresh_cache
 # CLIP on CelebA* (balanced subsample)
 bash scripts/run_clip_celeba_star.sh --refresh_cache
 ```
-
-Override paths on the CLI:
 
 ```bash
 python train_hsfm.py \
@@ -180,32 +152,11 @@ Defaults are set automatically per dataset and backbone in each `train_hsfm_*.py
 
 ### Representation checkpoints (unCLIP visualization)
 
-To save optimized support embeddings for Sec. 5.3 visualizations:
+To save optimized support embeddings for visualizations:
 
 ```bash
-python train_hsfm.py --dataset waterbirds --save_repr_checkpoints
 python train_hsfm_clip.py --dataset waterbirds --save_repr_checkpoints
 ```
 
-### Cluster jobs
 
-See `scripts/slurm/HSFM.example.slurm` for a minimal SLURM template.
 
-## Citation
-
-If you use this code, please cite:
-
-```bibtex
-@article{parast2026hsfm,
-  title={HSFM: Hard-Set-Guided Feature-Space Meta-Learning for Robust Classification under Spurious Correlations},
-  author={Parast, Aryan Yazdan and Islam, Khawar and Won, Soyoun and Azam, Basim and Akhtar, Naveed},
-  journal={arXiv preprint arXiv:2603.29313},
-  year={2026}
-}
-```
-
-## License
-
-This project is released under the MIT License. See [LICENSE](LICENSE).
-
-Dataset and third-party model weights remain subject to their respective terms (Waterbirds, CelebA, Dominoes, MetaShift, PyTorch/torchvision, Hugging Face unCLIP, etc.).
