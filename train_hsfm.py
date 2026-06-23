@@ -11,7 +11,7 @@ from hsfm_core import BackboneSpec, DatasetConfig, add_common_args, ensure_repo_
 
 
 RESNET_DATASET_CONFIGS = {
-    "celeba": DatasetConfig(1024, 10, 5e-5, 1.0, 5, 256, 20),
+    "celeba": DatasetConfig(1024, 10, 5e-5, 0.1, 5, 256, 20),
     "waterbirds": DatasetConfig(16, 15, 5e-5, 1.0, 15, 64, 40),
     "metashift": DatasetConfig(32, 15, 5e-5, 1e-2, 10, 64, 10),
     "dominoes": DatasetConfig(16, 10, 1e-4, 1.0, 15, 256, 40),
@@ -29,6 +29,10 @@ class ERMResNet50(nn.Module):
         return self.model(x)
 
 
+def build_erm_model(_dataset: str | None = None) -> ERMResNet50:
+    return ERMResNet50()
+
+
 def build_backbone(model: ERMResNet50) -> nn.Module:
     return nn.Sequential(*list(model.model.children())[:-1])
 
@@ -42,7 +46,7 @@ RESNET_SPEC = BackboneSpec(
     dataset_configs=RESNET_DATASET_CONFIGS,
     default_batch_size=256,
     default_checkpoint="checkpoints/waterbirds_erm.pt",
-    build_erm_model=ERMResNet50,
+    build_erm_model=build_erm_model,
     build_backbone=build_backbone,
     load_head_into_linear=load_head_into_linear,
     cache_val_filename="resnet_val_features.pt",

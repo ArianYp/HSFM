@@ -12,17 +12,19 @@ import torchvision.models as tv_models
 from hsfm_core import BackboneSpec, DatasetConfig, add_common_args, ensure_repo_cache_env, run_hsfm
 
 
+# Table 12 / meta_vit_backbone_optimization.py defaults (incl. per-dataset batch size).
 VIT_DATASET_CONFIGS = {
-    "celeba": DatasetConfig(1024, 10, 1e-4, 1.0, 15, 256, 50),
-    "waterbirds": DatasetConfig(128, 10, 1e-4, 1.0, 15, 32, 40),
-    "metashift": DatasetConfig(64, 10, 1e-5, 1e-2, 10, 8, 30),
-    "dominoes": DatasetConfig(128, 10, 1e-4, 1.0, 15, 256, 40),
+    "celeba": DatasetConfig(1024, 10, 1e-4, 1.0, 15, 256, 50, 1),
+    "waterbirds": DatasetConfig(128, 10, 1e-4, 1.0, 15, 32, 40, 256),
+    "metashift": DatasetConfig(64, 10, 1e-5, 1e-2, 10, 8, 10, 1),
+    "dominoes": DatasetConfig(128, 10, 1e-4, 1.0, 15, 256, 40, 256),
 }
 
 
 class ERMViTB16(nn.Module):
-    def __init__(self) -> None:
+    def __init__(self, always_normalize: bool = False) -> None:
         super().__init__()
+        self.always_normalize = always_normalize
         try:
             weights = tv_models.ViT_B_16_Weights.IMAGENET1K_V1
             self.model = tv_models.vit_b_16(weights=weights)
@@ -45,7 +47,10 @@ class ERMViTB16(nn.Module):
             x = x / 255.0
         if x.shape[-2:] != (224, 224):
             x = F.interpolate(x, size=(224, 224), mode="bilinear", align_corners=False)
-        if x.min().item() >= 0.0 and x.max().item() <= 1.0:
+        # Dominoes ERM re-applies ImageNet norm to already-normalized .npy tensors.
+        if self.always_normalize:
+            x = (x - self.pixel_mean) / self.pixel_std
+        elif x.min().item() >= 0.0 and x.max().item() <= 1.0:
             x = (x - self.pixel_mean) / self.pixel_std
         return x
 
@@ -71,6 +76,10 @@ class ViTFeatureBackbone(nn.Module):
         return self.erm_model.extract_features(x)
 
 
+def build_erm_model(dataset: str | None = None) -> ERMViTB16:
+    return ERMViTB16(always_normalize=(dataset == "dominoes"))
+
+
 def build_backbone(model: ERMViTB16) -> nn.Module:
     return ViTFeatureBackbone(model)
 
@@ -83,8 +92,8 @@ VIT_SPEC = BackboneSpec(
     name="vit_b16",
     dataset_configs=VIT_DATASET_CONFIGS,
     default_batch_size=32,
-    default_checkpoint="checkpoints/waterbirds_vit_b16.pt",
-    build_erm_model=ERMViTB16,
+    default_checkpoint="checkpoints/waterbirds_vit_b16_test.pt",
+    build_erm_model=build_erm_model,
     build_backbone=build_backbone,
     load_head_into_linear=load_head_into_linear,
     cache_val_filename="vit_val_features.pt",

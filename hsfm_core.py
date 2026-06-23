@@ -27,6 +27,7 @@ class DatasetConfig:
     KH: int
     K_hard: int
     epochs: int
+    batch_size: int | None = None
 
 
 @dataclass(frozen=True)
@@ -35,7 +36,7 @@ class BackboneSpec:
     dataset_configs: dict[str, DatasetConfig]
     default_batch_size: int
     default_checkpoint: str
-    build_erm_model: Callable[[], nn.Module]
+    build_erm_model: Callable[[str | None], nn.Module]
     build_backbone: Callable[[nn.Module], nn.Module]
     load_head_into_linear: Callable[[nn.Module, nn.Linear], None]
     cache_val_filename: str
@@ -323,6 +324,8 @@ def apply_dataset_defaults(args: argparse.Namespace, dataset_configs: dict[str, 
         args.K_hard = cfg.K_hard
     if args.epochs is None:
         args.epochs = cfg.epochs
+    if cfg.batch_size is not None:
+        args.batch_size = cfg.batch_size
 
 
 def run_hsfm(args: argparse.Namespace, spec: BackboneSpec) -> None:
@@ -350,7 +353,7 @@ def run_hsfm(args: argparse.Namespace, spec: BackboneSpec) -> None:
     val_loader = DataLoader(val_dataset, batch_size=int(args.batch_size), shuffle=False, num_workers=4)
     test_loader = DataLoader(test_dataset, batch_size=int(args.batch_size), shuffle=False, num_workers=4)
 
-    model = spec.build_erm_model().to(device)
+    model = spec.build_erm_model(args.dataset).to(device)
     ckpt_path = Path(args.model_checkpoint)
     if not ckpt_path.exists():
         raise FileNotFoundError(f"ERM checkpoint not found: {ckpt_path}")

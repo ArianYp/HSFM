@@ -12,9 +12,11 @@ import torchvision.models as tv_models
 from hsfm_core import BackboneSpec, DatasetConfig, add_common_args, ensure_repo_cache_env, run_hsfm
 
 
+# Table 13 / meta_convnext_backbone_optimization.py defaults:
+# n_latents_per_class=32, hard_k=8 (CelebA) or 16 (Waterbirds).
 CONVNEXT_DATASET_CONFIGS = {
     "celeba": DatasetConfig(32, 10, 1e-4, 1.0, 15, 8, 40),
-    "waterbirds": DatasetConfig(128, 10, 1e-4, 1.0, 15, 16, 40),
+    "waterbirds": DatasetConfig(256, 10, 1e-4, 1.0, 15, 64, 40),
 }
 
 
@@ -79,6 +81,10 @@ class ConvNeXtFeatureBackbone(nn.Module):
         return self.erm_model.extract_features(x)
 
 
+def build_erm_model(_dataset: str | None = None) -> ERMConvNeXtB:
+    return ERMConvNeXtB()
+
+
 def build_backbone(model: ERMConvNeXtB) -> nn.Module:
     return ConvNeXtFeatureBackbone(model)
 
@@ -94,7 +100,7 @@ CONVNEXT_SPEC = BackboneSpec(
     dataset_configs=CONVNEXT_DATASET_CONFIGS,
     default_batch_size=256,
     default_checkpoint="checkpoints/waterbirds_convnext_b.pt",
-    build_erm_model=ERMConvNeXtB,
+    build_erm_model=build_erm_model,
     build_backbone=build_backbone,
     load_head_into_linear=load_head_into_linear,
     cache_val_filename="convnext_val_features.pt",

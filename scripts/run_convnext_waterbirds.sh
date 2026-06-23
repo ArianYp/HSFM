@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
-# HSFM with ConvNeXt-Base (Table 4a / Table 13).
-set -euo pipefail
-cd "$(dirname "$0")/.."
-
-export TORCH_HOME="$(pwd)/cache/torch"
-export HF_HOME="$(pwd)/cache/huggingface"
-export XDG_CACHE_HOME="$(pwd)/cache/xdg"
-mkdir -p "$TORCH_HOME" "$HF_HOME" "$XDG_CACHE_HOME"
+# HSFM with ConvNeXt-Base on Waterbirds (Table 13).
+source "$(dirname "$0")/common_env.sh"
 
 python train_hsfm_convnext.py \
-  --dataset "${DATASET:-waterbirds}" \
-  --model_checkpoint "${MODEL_CHECKPOINT:-checkpoints/waterbirds_convnext_b.pt}" \
+  --dataset waterbirds \
+  --waterbirds_root_dir "${WATERBIRDS_ROOT}" \
+  --model_checkpoint "${MODEL_CHECKPOINT:-${CONVNEXT_WATERBIRDS_CKPT}}" \
   --seed "${SEED:-10}" \
   "$@"

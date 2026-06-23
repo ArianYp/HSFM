@@ -1,7 +1,7 @@
 """HSFM in CLIP image-embedding space (Table 4b / Sec. 5.3).
 
 Optimizes support embeddings from a frozen CLIP vision encoder (via Stable Diffusion
-unCLIP image encoder). Supports Waterbirds, CelebA, and CelebA* (balanced subsample).
+unCLIP image encoder). Supports Waterbirds and CelebA* (balanced CelebA subsample).
 """
 
 from __future__ import annotations
@@ -16,10 +16,12 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, Subset
 from torchvision.transforms.functional import to_pil_image
 
+from types import SimpleNamespace
+
 from diffusers import StableUnCLIPImg2ImgPipeline
+from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
 
 from CelebA import CelebADataset
-from Metashift import MetaDatasetCatDog
 from Waterbirds import get_waterbird_dataset
 from hsfm_core import (
     DatasetConfig,
@@ -39,7 +41,6 @@ from hsfm_core import (
 CLIP_DATASET_CONFIGS = {
     "waterbirds": DatasetConfig(32, 10, 1e-4, 5e-1, 30, 64, 30),
     "celeba": DatasetConfig(32, 10, 1e-4, 5e-1, 30, 64, 30),
-    "metashift": DatasetConfig(32, 10, 1e-4, 5e-1, 30, 64, 30),
 }
 
 
@@ -82,15 +83,27 @@ def extract_image_and_class_id(sample):
     return img1, class_id
 
 
-def load_unclip_pipe(model_id: str, device: torch.device) -> StableUnCLIPImg2ImgPipeline:
-    return StableUnCLIPImg2ImgPipeline.from_pretrained(
-        model_id,
-        safety_checker=None,
-        requires_safety_checker=False,
+def load_unclip_pipe(model_id: str, device: torch.device):
+    """Load only the unCLIP vision encoder + preprocessor (not the full SD pipeline)."""
+    print(f"Loading unCLIP image encoder from {model_id} ...")
+    image_encoder = CLIPVisionModelWithProjection.from_pretrained(
+        model_id, subfolder="image_encoder"
     ).to(device)
+    image_encoder.eval()
+    processor = CLIPImageProcessor.from_pretrained(model_id, subfolder="feature_extractor")
+    return SimpleNamespace(
+        image_encoder=image_encoder,
+        feature_extractor=processor,
+        image_processor=processor,
+    )
 
 
-def get_pipe_processor(pipe: StableUnCLIPImg2ImgPipeline):
+def load_unclip_pipe_full(model_id: str, device: torch.device) -> StableUnCLIPImg2ImgPipeline:
+    """Full StableUnCLIPImg2ImgPipeline (needed only for image generation / visualization)."""
+    return StableUnCLIPImg2ImgPipeline.from_pretrained(model_id).to(device)
+
+
+def get_pipe_processor(pipe):
     if hasattr(pipe, "feature_extractor") and pipe.feature_extractor is not None:
         return pipe.feature_extractor
     if hasattr(pipe, "image_processor") and pipe.image_processor is not None:
@@ -99,7 +112,7 @@ def get_pipe_processor(pipe: StableUnCLIPImg2ImgPipeline):
 
 
 @torch.no_grad()
-def compute_pipe_embeddings(loader: DataLoader, pipe: StableUnCLIPImg2ImgPipeline, device: torch.device):
+def compute_pipe_embeddings(loader: DataLoader, pipe, device: torch.device):
     all_embeds, all_labels, all_envs = [], [], []
     processor = get_pipe_processor(pipe)
     for img_list, label_onehot, env_onehot in loader:
@@ -118,7 +131,7 @@ def compute_pipe_embeddings(loader: DataLoader, pipe: StableUnCLIPImg2ImgPipelin
 def compute_dataset_embeds_for_indices(
     dataset,
     indices: list[int],
-    pipe: StableUnCLIPImg2ImgPipeline,
+    pipe,
     device: torch.device,
 ) -> torch.Tensor:
     images = []
@@ -174,41 +187,42 @@ def load_datasets(args):
         val_dataset = get_waterbird_dataset("val", t_identity, t_identity, root_dir=args.waterbirds_root_dir)
         test_dataset = get_waterbird_dataset("test", t_identity, t_identity, root_dir=args.waterbirds_root_dir)
     elif args.dataset == "celeba":
+        if not args.celeba_star:
+            raise ValueError("CLIP experiments use CelebA* only; pass --celeba_star.")
         train_base = CelebADataset("train", root_dir=args.celeba_root_dir, transform=t_identity)
         val_base = CelebADataset("val", root_dir=args.celeba_root_dir, transform=t_identity)
         test_base = CelebADataset("test", root_dir=args.celeba_root_dir, transform=t_identity)
-        if args.celeba_star:
-            train_counts = {(1, 0): 5000, (0, 1): 5000, (1, 1): 100, (0, 0): 100}
-            eval_counts = {(1, 0): 100, (0, 1): 100, (1, 1): 100, (0, 0): 100}
-            train_dataset = subsample_celeba_by_group(train_base, train_counts, seed=int(args.seed))
-            val_dataset = subsample_celeba_by_group(val_base, eval_counts, seed=int(args.seed) + 1)
-            test_dataset = subsample_celeba_by_group(test_base, eval_counts, seed=int(args.seed) + 2)
-        else:
-            train_dataset, val_dataset, test_dataset = train_base, val_base, test_base
+        train_counts = {(1, 0): 5000, (0, 1): 5000, (1, 1): 100, (0, 0): 100}
+        eval_counts = {(1, 0): 100, (0, 1): 100, (1, 1): 100, (0, 0): 100}
+        train_dataset = subsample_celeba_by_group(train_base, train_counts, seed=int(args.seed))
+        val_dataset = subsample_celeba_by_group(val_base, eval_counts, seed=int(args.seed) + 1)
+        test_dataset = subsample_celeba_by_group(test_base, eval_counts, seed=int(args.seed) + 2)
     else:
-        metashift = MetaDatasetCatDog(root_dir=args.metashift_data_dir)
-        metashift.train_transform = None
-        metashift.eval_transform = None
-        splits = metashift.get_splits(["train", "val", "test"], train_frac=1.0)
-        train_dataset = splits["train"]
-        val_dataset = splits["val"]
-        test_dataset = splits["test"]
+        raise ValueError(f"Unsupported CLIP dataset: {args.dataset}")
     return train_dataset, val_dataset, test_dataset
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="HSFM with frozen CLIP vision embeddings.")
-    parser.add_argument("--dataset", type=str, default="waterbirds", choices=["waterbirds", "celeba", "metashift"])
+    parser.add_argument("--dataset", type=str, default="waterbirds", choices=["waterbirds", "celeba"])
     parser.add_argument("--waterbirds_root_dir", type=str, default="data/waterbird_complete95_forest2water2")
     parser.add_argument("--celeba_root_dir", type=str, default="data/celeba")
-    parser.add_argument("--metashift_data_dir", type=str, default="data/MetaDatasetCatDog")
     parser.add_argument(
         "--celeba_star",
         action="store_true",
-        help="Use CelebA* balanced subsample (Sec. 7.2 / Table 7).",
+        help="Required for CelebA: balanced CelebA* subsample (Sec. 7.2 / Table 7).",
     )
-    parser.add_argument("--clip_model", type=str, default="stabilityai/stable-diffusion-2-1-unclip")
-    parser.add_argument("--classifier_checkpoint", type=str, default="checkpoints/clip_linear_classifier.pt")
+    parser.add_argument(
+        "--clip_model",
+        type=str,
+        default="sudoparsa/stable-diffusion-2-1-unclip",
+        help="Hugging Face repo for StableUnCLIPImg2ImgPipeline (paper / Meta-learning-latent default).",
+    )
+    parser.add_argument(
+        "--classifier_checkpoint",
+        type=str,
+        default="checkpoints/clip_linear_classifier_waterbirds.pt",
+    )
     parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--support_size_per_class", type=int, default=None)
     parser.add_argument("--T", type=int, default=None)
@@ -295,7 +309,7 @@ def main() -> None:
     base_init_state = {k: v.detach().clone() for k, v in base_clf.state_dict().items()}
     theta_0 = {"weight": base_clf.weight.detach().clone(), "bias": base_clf.bias.detach().clone()}
 
-    eval_n_groups = 2 if args.dataset == "metashift" else 4
+    eval_n_groups = 4
     val_avg, val_wga, val_groups = eval_worst_group_accuracy(
         val_feats, val_labels, val_envs, theta_0, device, n_groups=eval_n_groups
     )

@@ -9,8 +9,8 @@ logs/
 cache/
 cache_*/
 outputs/
-checkpoints/
-checkpoints*/
+checkpoints/*
+!checkpoints/README.md
 *.model
 *.pt
 *.pth
@@ -20,7 +20,8 @@ checkpoints*/
 resnet_*_features.pt
 
 # Datasets (download separately; see README)
-data/
+data/*
+!data/README.md
 Dominoes_SP90*/
 metashifts/
 waterbird*/
@@ -29,6 +30,10 @@ celeba/
 # Slurm / cluster
 slurm-*.out
 *.slurm
+!scripts/slurm/*.slurm
+
+# Local path overrides (copy from scripts/paths_local.example.sh)
+scripts/paths_local.sh
 
 # OS / editor
 .DS_Store
